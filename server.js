@@ -1,10 +1,16 @@
 import express from 'express';
+import cors from 'cors';
 import swaggerUi from 'swagger-ui-express';
 import swaggerJsdoc from 'swagger-jsdoc';
 
 const app = express();
+const port = 3000;
+
+// Middleware
+app.use(cors());
 app.use(express.json());
 
+// In-memory data
 let students = [];
 let idCounter = 1;
 
@@ -53,8 +59,14 @@ app.get('/students', (req, res) => {
  *         description: Student not found
  */
 app.get('/students/:id', (req, res) => {
-  const student = students.find(s => s.id == req.params.id);
-  student ? res.json(student) : res.status(404).send('Not Found');
+  const id = parseInt(req.params.id);
+  const student = students.find(s => s.id === id);
+
+  if (student) {
+    res.json(student);
+  } else {
+    res.status(404).json({ error: 'Student not found' });
+  }
 });
 
 /**
@@ -71,12 +83,15 @@ app.get('/students/:id', (req, res) => {
  *             properties:
  *               name:
  *                 type: string
+ *               age:
+ *                 type: integer
  *     responses:
  *       201:
  *         description: Student created
  */
 app.post('/students', (req, res) => {
-  const student = { id: idCounter++, ...req.body };
+  const { name, age } = req.body;
+  const student = { id: idCounter++, name, age };
   students.push(student);
   res.status(201).json(student);
 });
@@ -101,6 +116,8 @@ app.post('/students', (req, res) => {
  *             properties:
  *               name:
  *                 type: string
+ *               age:
+ *                 type: integer
  *     responses:
  *       200:
  *         description: Student updated
@@ -108,12 +125,13 @@ app.post('/students', (req, res) => {
  *         description: Student not found
  */
 app.put('/students/:id', (req, res) => {
-  const index = students.findIndex(s => s.id == req.params.id);
+  const id = parseInt(req.params.id);
+  const index = students.findIndex(s => s.id === id);
   if (index !== -1) {
-    students[index] = { id: parseInt(req.params.id), ...req.body };
+    students[index] = { id, ...req.body };
     res.json(students[index]);
   } else {
-    res.status(404).send('Not Found');
+    res.status(404).json({ error: 'Student not found' });
   }
 });
 
@@ -133,8 +151,17 @@ app.put('/students/:id', (req, res) => {
  *         description: Student deleted
  */
 app.delete('/students/:id', (req, res) => {
-  students = students.filter(s => s.id != req.params.id);
-  res.sendStatus(204);
+  const id = parseInt(req.params.id);
+  const initialLength = students.length;
+  students = students.filter(s => s.id !== id);
+  if (students.length < initialLength) {
+    res.sendStatus(204);
+  } else {
+    res.status(404).json({ error: 'Student not found' });
+  }
 });
 
-app.listen(3000, () => console.log('API running on http://localhost:3000'));
+app.listen(port, () => {
+  console.log(`🚀 API running at http://localhost:${port}`);
+  console.log(`📘 Swagger docs at http://localhost:${port}/api-docs`);
+});
